@@ -2,7 +2,7 @@
 
 ## Status
 
-Milestone 1 is complete: .NET and Angular project scaffolding is in place. No claims business features have been implemented yet.
+Milestone 3 is complete: the claims domain, Application contracts/use cases, SQLite persistence, local document storage, and fictional starter records are in place. API controllers/endpoints and the Angular workflow remain for later milestones.
 
 ## Prerequisites
 
@@ -23,6 +23,20 @@ npm run build --prefix src/frontend/claims-workbench
 
 ## Run locally
 
+Create or update the local SQLite database from the repository root:
+
+```powershell
+dotnet tool run dotnet-ef database update `
+  --project src/backend/ProtectYou.Claims.Infrastructure/ProtectYou.Claims.Infrastructure.csproj `
+  --startup-project src/backend/ProtectYou.Claims.Infrastructure/ProtectYou.Claims.Infrastructure.csproj
+```
+
+The initial migration creates `App_Data/claims.db` and inserts four fictional claims across Motor and Property types, Open/InReview/Closed statuses, and USD/INR/EUR exposure. Totals are stored and grouped per currency without conversion. The database and locally uploaded document bytes under `App_Data/` are ignored by Git.
+
+Local document bytes are stored by generated key beneath `App_Data/documents`; SQLite holds the claim association and original filename/content metadata. The 10 MiB per-file limit is checked against both declared and streamed byte counts.
+
+## Run the applications
+
 In one terminal from the repository root:
 
 ```powershell
@@ -35,13 +49,13 @@ In a second terminal:
 npm start --prefix src/frontend/claims-workbench
 ```
 
-The Angular CLI prints its local URL. The API prints its listening URL; Swagger is enabled in Development. At this milestone the API and Angular app are clean scaffolds and are not connected by business endpoints yet.
+The Angular CLI prints its local URL. The API still has no claim controllers/endpoints; that is a later milestone.
 
 ## Structure
 
 - `src/backend/ProtectYou.Claims.Domain`: domain project
 - `src/backend/ProtectYou.Claims.Application`: application project, references Domain
-- `src/backend/ProtectYou.Claims.Infrastructure`: infrastructure project, references Application and Domain; EF Core SQLite packages are installed
+- `src/backend/ProtectYou.Claims.Infrastructure`: EF Core SQLite context/configuration, migration, repositories, local document storage, and database initializer
 - `src/backend/ProtectYou.Claims.Api`: ASP.NET Core Web API, references Application and Infrastructure
 - `src/frontend/claims-workbench`: Angular 18 standalone app with routing and Angular Material
 - `tests/ProtectYou.Claims.*.Tests`: xUnit project scaffolds

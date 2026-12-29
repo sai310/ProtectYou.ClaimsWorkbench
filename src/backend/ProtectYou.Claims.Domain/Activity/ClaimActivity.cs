@@ -3,6 +3,8 @@ namespace ProtectYou.Claims.Domain.Activity;
 /// <summary>Immutable history entry written with its corresponding claim change.</summary>
 public sealed class ClaimActivity
 {
+    private ClaimActivity() { }
+
     public ClaimActivity(
         Guid id,
         Guid claimId,
@@ -44,15 +46,15 @@ public sealed class ClaimActivity
         OccurredAt = occurredAt;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public Guid ClaimId { get; }
+    public Guid ClaimId { get; private set; }
 
-    public ClaimActivityType Type { get; }
+    public ClaimActivityType Type { get; private set; }
 
-    public string Summary { get; }
+    public string Summary { get; private set; } = string.Empty;
 
-    public string ActorDisplayName { get; }
+    public string ActorDisplayName { get; private set; } = string.Empty;
 
-    public DateTimeOffset OccurredAt { get; }
+    public DateTimeOffset OccurredAt { get; private set; }
 }

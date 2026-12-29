@@ -485,3 +485,8 @@ $RECYCLE.BIN/
 
 # Task-local scratch files and package caches
 /work/
+
+# Local SQLite database and uploaded claim documents
+**/App_Data/
+*.db-shm
+*.db-wal

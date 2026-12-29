@@ -3,6 +3,8 @@ namespace ProtectYou.Claims.Domain.Policies;
 /// <summary>Policy reference displayed with a claim; policy administration is out of scope.</summary>
 public sealed class Policy
 {
+    private Policy() { }
+
     public Policy(Guid id, string policyReference)
     {
         if (id == Guid.Empty)
@@ -19,7 +21,7 @@ public sealed class Policy
         PolicyReference = policyReference.Trim();
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public string PolicyReference { get; }
+    public string PolicyReference { get; private set; } = string.Empty;
 }

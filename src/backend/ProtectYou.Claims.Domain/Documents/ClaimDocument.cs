@@ -8,6 +8,8 @@ public sealed class ClaimDocument
 {
     public const long MaximumSizeBytes = 10L * 1024 * 1024;
 
+    private ClaimDocument() { }
+
     public ClaimDocument(
         Guid id,
         Guid claimId,
@@ -59,17 +61,17 @@ public sealed class ClaimDocument
         CreatedAt = createdAt;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public Guid ClaimId { get; }
+    public Guid ClaimId { get; private set; }
 
-    public string OriginalFilename { get; }
+    public string OriginalFilename { get; private set; } = string.Empty;
 
-    public string ContentType { get; }
+    public string ContentType { get; private set; } = string.Empty;
 
-    public long SizeBytes { get; }
+    public long SizeBytes { get; private set; }
 
-    public Guid StorageKey { get; }
+    public Guid StorageKey { get; private set; }
 
-    public DateTimeOffset CreatedAt { get; }
+    public DateTimeOffset CreatedAt { get; private set; }
 }

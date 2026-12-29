@@ -7,6 +7,11 @@ namespace ProtectYou.Claims.Domain.ValueObjects;
 /// </summary>
 public sealed record LiabilityExposure
 {
+    // Used by EF Core when materializing the owned value object.
+    private LiabilityExposure()
+    {
+    }
+
     public LiabilityExposure(decimal amount, CurrencyCode currency)
     {
         if (amount < 0)
@@ -20,7 +25,7 @@ public sealed record LiabilityExposure
         Currency = currency;
     }
 
-    public decimal Amount { get; }
+    public decimal Amount { get; private set; }
 
-    public CurrencyCode Currency { get; }
+    public CurrencyCode Currency { get; private set; } = null!;
 }

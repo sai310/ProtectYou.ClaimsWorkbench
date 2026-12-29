@@ -3,6 +3,8 @@ namespace ProtectYou.Claims.Domain.Notes;
 /// <summary>Immutable, append-only note data associated with one claim.</summary>
 public sealed class ClaimNote
 {
+    private ClaimNote() { }
+
     public ClaimNote(Guid id, Guid claimId, string body, string authorDisplayName, DateTimeOffset createdAt)
     {
         if (id == Guid.Empty)
@@ -32,13 +34,13 @@ public sealed class ClaimNote
         CreatedAt = createdAt;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public Guid ClaimId { get; }
+    public Guid ClaimId { get; private set; }
 
-    public string Body { get; }
+    public string Body { get; private set; } = string.Empty;
 
-    public string AuthorDisplayName { get; }
+    public string AuthorDisplayName { get; private set; } = string.Empty;
 
-    public DateTimeOffset CreatedAt { get; }
+    public DateTimeOffset CreatedAt { get; private set; }
 }
