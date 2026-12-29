@@ -1,27 +1,77 @@
 # ProtectYou Insurance Claims Workbench
 
-## Status
+ProtectYou is a fictional motor and property claims workbench built for an insurance adjuster take-home assessment. It demonstrates a .NET 8 API and Angular 18 client for reviewing workload, searching claims, updating claim status, adding notes, reviewing activity, and managing local claim documents.
 
-Milestone 4 is complete: the API exposes the claims adjuster workflow over the approved Application and Infrastructure layers. Angular workflow features remain for a later milestone.
+This is a local demo, not a production claims system. It has no authentication, authorization, malware scanning, cloud document storage, payment handling, or currency conversion.
+
+## Architecture and stack
+
+The solution is a modular monolith with Clean Architecture boundaries:
+
+```text
+Angular 18 + Angular Material
+           │ HTTP / JSON and multipart files
+           ▼
+ASP.NET Core Web API (.NET 8) ── Application use cases and contracts
+           │                              │
+           └────────────── Domain rules ──┘
+                          │
+              Infrastructure: EF Core / SQLite / local files
+```
+
+- **Domain:** claim lifecycle, claim and activity entities, and liability/currency value objects.
+- **Application:** use cases, DTOs, validation, and repository/document-storage ports.
+- **Infrastructure:** EF Core mappings, SQLite migration, repositories, fictional seed records, and local document storage.
+- **API:** versioned controllers, dependency injection, Swagger, CORS, structured request logging, and centralized Problem Details.
+- **Frontend:** standalone Angular components, Angular Material, typed API DTOs/service, dashboard, claims list, and claim detail workflows.
+- **Tests:** xUnit domain, infrastructure/application, and API integration tests; Angular/Karma unit tests.
+
+See [outputs/architecture.md](outputs/architecture.md) for the approved design, explicit demo assumptions, API contract, and as-built notes. See [outputs/ai-working-journal.md](outputs/ai-working-journal.md) for the actual milestone work and verification history.
+
+## Repository structure
+
+```text
+src/
+  backend/
+    ProtectYou.Claims.Domain/
+    ProtectYou.Claims.Application/
+    ProtectYou.Claims.Infrastructure/
+    ProtectYou.Claims.Api/
+  frontend/claims-workbench/
+tests/
+  ProtectYou.Claims.Domain.Tests/
+  ProtectYou.Claims.Application.Tests/
+  ProtectYou.Claims.Api.Tests/
+outputs/
+  architecture.md
+  ai-working-journal.md
+App_Data/                 # ignored local SQLite database and uploaded documents
+ProtectYou.Claims.sln
+global.json
+```
 
 ## Prerequisites
 
-- .NET SDK 8.0.302 (pinned by `global.json`)
-- Node.js 20.x and npm 10.x
-- Git
+- .NET SDK 8.0.302 (selected by `global.json`; a compatible .NET 8 SDK patch is accepted).
+- Node.js 20 and npm 10.
+- Git.
+- Microsoft Edge or Google Chrome for the Angular unit tests.
 
 ## Restore and build
 
-From the repository root:
+From the repository root in PowerShell:
 
 ```powershell
+dotnet tool restore
 dotnet restore ProtectYou.Claims.sln
 dotnet build ProtectYou.Claims.sln
 npm ci --prefix src/frontend/claims-workbench
 npm run build --prefix src/frontend/claims-workbench
 ```
 
-## Run locally
+The repository pins the .NET SDK in `global.json`. No global EF CLI install is needed; commands below use the checked-in local dotnet tool manifest.
+
+## Database and backend
 
 Create or update the local SQLite database from the repository root:
 
@@ -31,85 +81,81 @@ dotnet tool run dotnet-ef database update `
   --startup-project src/backend/ProtectYou.Claims.Infrastructure/ProtectYou.Claims.Infrastructure.csproj
 ```
 
-The initial migration creates `App_Data/claims.db` and inserts four fictional claims across Motor and Property types, Open/InReview/Closed statuses, and USD/INR/EUR exposure. Totals are stored and grouped per currency without conversion. The database and locally uploaded document bytes under `App_Data/` are ignored by Git.
+The migration creates `App_Data/claims.db` and seeds four fictional motor/property claims in Open, InReview, and Closed statuses with USD, INR, and EUR liability. The dashboard sums each currency separately and does not convert currencies. The database and its sidecar files are ignored by Git.
 
-Local document bytes are stored by generated key beneath `App_Data/documents`; SQLite holds the claim association and original filename/content metadata. The 10 MiB per-file limit is checked against both declared and streamed byte counts.
-
-## Run the API
-
-From the repository root, start the API in its HTTP Development profile:
+Start the API from the repository root:
 
 ```powershell
 dotnet run --project src/backend/ProtectYou.Claims.Api/ProtectYou.Claims.Api.csproj --launch-profile http
 ```
 
-Development startup applies pending EF migrations before serving requests. The initial migration seeds fictional local claims. Swagger UI is at `http://localhost:5267/swagger`; OpenAPI JSON is at `http://localhost:5267/swagger/v1/swagger.json`.
+The HTTP profile listens at `http://localhost:5267`. In Development, startup applies pending EF migrations. Swagger UI is at [http://localhost:5267/swagger](http://localhost:5267/swagger); OpenAPI JSON is at [http://localhost:5267/swagger/v1/swagger.json](http://localhost:5267/swagger/v1/swagger.json).
 
-## API v1
+## Frontend
 
-All JSON uses camelCase. Claim status/type and activity type values are strings. Timestamps are UTC ISO 8601. Errors use `application/problem+json` with `type`, `title`, `status`, `detail`, and `instance`.
-
-| Method | Path | Request | Success |
-|---|---|---|---|
-| GET | `/api/v1/dashboard` | — | 200 dashboard counts and `exposureByCurrency` |
-| GET | `/api/v1/claims?q=&status=&type=&page=1&pageSize=20` | Query filters | 200 paged claim list |
-| GET | `/api/v1/claims/{claimId}` | — | 200 claim detail, claimant/policy, notes, activity, documents |
-| PATCH | `/api/v1/claims/{claimId}/status` | `{ "status": "InReview", "version": 0 }` | 200 updated detail; 409 stale version or disallowed transition |
-| POST | `/api/v1/claims/{claimId}/notes` | `{ "body": "Requested repair estimate." }` | 201 note DTO and matching activity entry |
-| GET | `/api/v1/claims/{claimId}/activity` | — | 200 activity array |
-| POST | `/api/v1/claims/{claimId}/documents` | `multipart/form-data`, one `file` part | 201 document metadata |
-| GET | `/api/v1/claims/{claimId}/documents/{documentId}` | — | 200 file bytes with stored content type and download filename |
-
-Example list response:
-
-```json
-{
-  "items": [{
-    "id": "30000000-0000-0000-0000-000000000001",
-    "claimReference": "CLM-DEMO-2401",
-    "type": "Motor",
-    "status": "Open",
-    "claimantName": "Avery Morgan",
-    "reportedAt": "2026-12-01T09:00:00Z",
-    "outstandingLiabilityAmount": 8500,
-    "currencyCode": "USD",
-    "version": 0
-  }],
-  "page": 1,
-  "pageSize": 20,
-  "totalCount": 4
-}
-```
-
-Example note request:
-
-```json
-{ "body": "Requested repair estimate." }
-```
-
-Invalid input returns 400, missing claims/documents return 404, stale updates and invalid lifecycle transitions return 409, and files over 10 MiB return 413. Unexpected errors return a generic 500 Problem Details response; internal exception text is logged server-side only. Because this demo has no authentication, activity is attributed to the claim's assigned adjuster.
-
-HTTP requests are logged with method, path, response status, and elapsed milliseconds. Request bodies and uploaded document contents are not read or logged by this middleware. The named `AngularDevelopment` CORS policy allows only `http://localhost:4200`; preflight requests are handled before HTTPS redirection.
-
-## Run Angular scaffold
-
-In a second terminal:
+In a second terminal, from the repository root:
 
 ```powershell
+npm ci --prefix src/frontend/claims-workbench
 npm start --prefix src/frontend/claims-workbench
 ```
 
-The Angular CLI prints its local URL. The Angular UI remains a scaffold and does not yet consume these endpoints.
+Open [http://localhost:4200](http://localhost:4200). The frontend calls the API at `http://localhost:5267`; the API's named CORS policy allows this Angular development origin only.
 
-## Structure
+## API overview
 
-- `src/backend/ProtectYou.Claims.Domain`: domain project
-- `src/backend/ProtectYou.Claims.Application`: application project, references Domain
-- `src/backend/ProtectYou.Claims.Infrastructure`: EF Core SQLite context/configuration, migration, repositories, local document storage, and database initializer
-- `src/backend/ProtectYou.Claims.Api`: ASP.NET Core Web API, references Application and Infrastructure
-- `src/frontend/claims-workbench`: Angular 18 standalone app with routing and Angular Material
-- `tests/ProtectYou.Claims.*.Tests`: xUnit project scaffolds
-- `outputs/architecture.md`: approved architecture and milestone plan
-- `outputs/ai-working-journal.md`: actual AI/human collaboration record
+All routes use `/api/v1`. JSON properties are camelCase, enum values are strings, and API timestamps are UTC ISO 8601. Errors use `application/problem+json`.
 
-The architecture proposal records design decisions and assumptions. The AI journal records events that actually occurred. Each later milestone will add its implementation and verification results and be committed separately.
+| Method | Path | Request / result |
+|---|---|---|
+| GET | `/api/v1/dashboard` | Workload counts and liability exposure grouped by currency. |
+| GET | `/api/v1/claims?q=&status=&type=&page=1&pageSize=20` | Filtered, searched, server-paged claim list. |
+| GET | `/api/v1/claims/{claimId}` | Claim, claimant, optional policy, notes, activity, and document metadata. |
+| PATCH | `/api/v1/claims/{claimId}/status` | `{ "status": "InReview", "version": 0 }`; returns the refreshed detail. |
+| POST | `/api/v1/claims/{claimId}/notes` | `{ "body": "Requested repair estimate." }`; returns 201 and note metadata. |
+| GET | `/api/v1/claims/{claimId}/activity` | Activity entries for the claim. |
+| POST | `/api/v1/claims/{claimId}/documents` | Multipart form with one `file` field; returns metadata. |
+| GET | `/api/v1/claims/{claimId}/documents/{documentId}` | Original file bytes with stored content type and download filename. |
+
+Validation errors return 400, missing resources return 404, stale versions and invalid status transitions return 409, and uploads over 10 MiB return 413. Unexpected failures return a generic 500 Problem Details response; internal exception details are not sent to clients. HTTP logging records method, path, status, and elapsed time, and does not read or log request bodies or document contents.
+
+## Main workflows
+
+1. Review total claims, lifecycle counts, and currency-separated exposure on the dashboard.
+2. Search/filter claims and move through server-side result pages.
+3. Open a claim to review claimant, policy, reported date, and outstanding liability.
+4. Request an existing lifecycle transition with the current claim version; the API validates both transition and concurrency. Closing prompts for confirmation in the UI.
+5. Add a non-empty note and review the chronological activity timeline.
+6. Upload a local document (maximum 10 MiB), view its metadata, and download its bytes.
+
+## Demo assumptions and limitations
+
+- The documented demo lifecycle is Open → InReview, InReview → Open, and InReview → Closed. Closed is terminal. These are assessment/demo rules, not statements about real Chubb processes.
+- Claimant, policy, adjuster, and claim records are fictional.
+- Outstanding liability is grouped by currency without conversion.
+- Uploaded document bytes live under `App_Data/documents` using generated storage keys; metadata lives in SQLite. Files are local to one machine and are not backed up or scanned for malware.
+- There is no authentication. Activity is attributed to the claim's assigned adjuster as a demo assumption.
+- The backend does not define a document MIME-type allowlist; the size limit is 10 MiB.
+- This assessment does not implement settlement/payment, role-based workflows, cloud storage, or production data-retention controls.
+
+## Testing
+
+From the repository root:
+
+```powershell
+dotnet test ProtectYou.Claims.sln
+npm test --prefix src/frontend/claims-workbench -- --watch=false --browsers=ChromeHeadless
+```
+
+Karma requires a Chrome-compatible browser. On Windows, the available Microsoft Edge executable can be selected for its Chromium engine:
+
+```powershell
+$env:CHROME_BIN = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+npm test --prefix src/frontend/claims-workbench -- --watch=false --browsers=ChromeHeadless
+```
+
+API integration tests use isolated in-memory SQLite and temporary document storage; they do not touch the local `App_Data/claims.db`. In the managed assessment environment, Edge executed all 21 frontend specs successfully, but Karma subsequently reported that its ChromeHeadless launcher could not start and returned a nonzero process status. Use an installed Chrome binary for a clean Karma exit, or treat that launcher issue as an environment limitation when running with Edge.
+
+## Local data and Git
+
+`App_Data/`, build outputs, dependency folders, and local secrets are excluded by `.gitignore`. Seeded data is recreated by the migration. Do not commit a local database or uploaded files.

@@ -1,6 +1,6 @@
 # ProtectYou Claims Workbench — Revised Architecture and Implementation Plan
 
-**Status:** Architecture approved in principle; this plan is awaiting approval. Application code has not been created.
+**Status:** The architecture was approved and implemented through Milestone 6. Milestone 7 completed final verification and documentation. The original proposal and milestone plan are retained below as design history; see the as-built review at the end for the current implementation state.
 
 ## Scope and evidence
 
@@ -15,8 +15,8 @@ Inspected 29 December 2026 in this Windows workspace:
 | .NET SDK | 6.0.423 and 8.0.302; use SDK 8.0.302 |
 | Node.js / npm | v20.15.0 / 10.7.0 |
 | Angular CLI | 18.0.7 |
-| Git | 2.45.2.windows.1; installed, but this workspace is not yet a Git repository |
-| Project dependencies | No application projects. EF Core, xUnit, and Angular Material packages still need to be added/restored. |
+| Git | 2.45.2.windows.1; installed (proposal-time snapshot before repository initialization) |
+| Project dependencies | No application projects existed at proposal time; the approved projects and dependencies were subsequently implemented and restored. |
 
 ## Architecture
 
@@ -166,4 +166,14 @@ Target about 3 hours, within the assessment's 2–3 hour target; leave the 5-hou
 
 ## Decisions and next gate
 
-The human has approved the overall architecture in principle and directed real local documents, a documented demo lifecycle, grouped exposure, end-to-end focus, contract consistency, milestone commits, and a truthful journal. This revised plan incorporates those decisions. **Application code remains uncreated pending approval of this implementation plan.**
+The original proposal incorporated the human's directions for local documents, a documented demo lifecycle, exposure grouped by currency, focused workflows, contract consistency, milestone commits, and a truthful journal. The architecture and plan were approved before implementation.
+
+## As-built review after Milestone 7
+
+- The repository contains four backend projects (Domain, Application, Infrastructure, API), three xUnit test projects, and one Angular 18 standalone frontend. Dependencies follow the approved inward boundaries. Infrastructure persists claim, claimant, optional policy, note, activity, and document metadata in SQLite; document bytes are stored under generated keys in local `App_Data/documents`.
+- The actual API routes and JSON contracts match the approved `/api/v1` contract and Angular DTOs. Status updates include the expected claim version; domain transitions remain Open → InReview, InReview → Open, and InReview → Closed, with Closed terminal. Dashboard exposure is grouped by currency. API failures use centralized Problem Details. CORS allows only `http://localhost:4200`; structured request logs exclude request bodies and uploaded bytes.
+- Development startup applies the initial EF migration. `dotnet-ef migrations list` finds `20261229135712_InitialClaimsSchema`; `dotnet-ef migrations has-pending-model-changes` reports no model changes. Seed data is fictional. The local database and uploaded documents are ignored by Git.
+- Final verification: Release solution build succeeded with 0 errors and two `NU1900` warnings because NuGet vulnerability metadata could not be fetched. All 38 .NET tests passed (19 Domain, 6 Application/Infrastructure, 13 API). Angular production build succeeded. All 21 Angular specs executed successfully in Edge, but Karma reported a ChromeHeadless startup failure and returned nonzero after Edge completed the suite. This runner limitation is also in the README and AI journal.
+- Native Edge verified the live dashboard, claims list and status filter, and claim detail against the existing local application/API. The M6 status smoke check restored the selected claim to Open; its status-change activity entries remain. Persistent note/document live writes were not repeated because the seeded local database has no delete path for those artifacts; isolated API integration tests cover note creation and document upload/download using a temporary database and document directory. Browser console inspection was unavailable through the accessible UI surface.
+- The first Debug build could not replace assemblies held open by the already-running local API. The API process was left running; the complete Release build succeeded using separate Release outputs.
+- No architecture or API contract redesign was needed. M7 corrected stale README and architecture status, and documented the observed test-runner and live verification limits. No dependencies were added for M7.
