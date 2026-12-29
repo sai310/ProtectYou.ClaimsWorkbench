@@ -17,7 +17,7 @@
       <div class="table-state empty-state"><mat-icon>search_off</mat-icon><strong>{{ hasSearched ? 'No claims match your search' : 'No claims yet' }}</strong><p>Try a different search term or clear your filters.</p><button mat-button color="primary" (click)="clearFilters()">Clear filters</button></div>
     } @else {
       <div class="table-scroll"><table mat-table [dataSource]="items">
-        <ng-container matColumnDef="reference"><th mat-header-cell *matHeaderCellDef>CLAIM REFERENCE</th><td mat-cell *matCellDef="let claim"><strong class="reference">{{ claim.claimReference }}</strong></td></ng-container>
+        <ng-container matColumnDef="reference"><th mat-header-cell *matHeaderCellDef>CLAIM REFERENCE</th><td mat-cell *matCellDef="let claim"><a class="reference" [routerLink]="['/claims', claim.id]">{{ claim.claimReference }}</a></td></ng-container>
         <ng-container matColumnDef="type"><th mat-header-cell *matHeaderCellDef>TYPE</th><td mat-cell *matCellDef="let claim"><span class="type-label"><mat-icon>{{ claim.type === 'Motor' ? 'directions_car' : 'home' }}</mat-icon>{{ claim.type }}</span></td></ng-container>
         <ng-container matColumnDef="claimant"><th mat-header-cell *matHeaderCellDef>CLAIMANT</th><td mat-cell *matCellDef="let claim"><span class="claimant-name">{{ claim.claimantName }}</span></td></ng-container>
         <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>STATUS</th><td mat-cell *matCellDef="let claim"><span class="status-pill" [class.open]="claim.status === 'Open'" [class.review]="claim.status === 'InReview'" [class.closed]="claim.status === 'Closed'"><i></i>{{ claim.status === 'InReview' ? 'In review' : claim.status }}</span></td></ng-container>

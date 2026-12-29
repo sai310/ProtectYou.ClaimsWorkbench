@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +10,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ClaimsApiService } from '../core/claims-api.service';
 import { ClaimListItemDto, ClaimStatus, ClaimType } from '../core/claims.models';
@@ -16,12 +18,13 @@ import { ClaimListItemDto, ClaimStatus, ClaimType } from '../core/claims.models'
 @Component({
   standalone: true,
   selector: 'app-claims-list',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatSelectModule, MatTableModule],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatSelectModule, MatTableModule],
   templateUrl: './claims-list.component.html',
   styleUrl: './claims-list.component.scss'
 })
 export class ClaimsListComponent implements OnInit {
   private readonly api = inject(ClaimsApiService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = new FormControl<ClaimStatus | ''>('');
   readonly type = new FormControl<ClaimType | ''>('');
@@ -37,12 +40,12 @@ export class ClaimsListComponent implements OnInit {
   hasSearched = false;
 
   ngOnInit(): void {
-    this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => {
+    this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.page = 1;
       this.load();
     });
-    this.status.valueChanges.subscribe(() => { this.page = 1; this.load(); });
-    this.type.valueChanges.subscribe(() => { this.page = 1; this.load(); });
+    this.status.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.page = 1; this.load(); });
+    this.type.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.page = 1; this.load(); });
     this.load();
   }
 
@@ -56,7 +59,7 @@ export class ClaimsListComponent implements OnInit {
       type: this.type.value || undefined,
       page: this.page,
       pageSize: this.pageSize
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.items = result.items;
         this.totalCount = result.totalCount;

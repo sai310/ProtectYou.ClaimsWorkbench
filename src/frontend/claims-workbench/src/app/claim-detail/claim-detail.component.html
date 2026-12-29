@@ -1,0 +1,46 @@
+<section class="page-wrap">
+  <a class="back-link" routerLink="/claims"><mat-icon>arrow_back</mat-icon>Back to claims</a>
+
+  @if (loading) {
+    <div class="page-state" role="status"><mat-spinner diameter="38"></mat-spinner><span>Loading claim details…</span></div>
+  } @else if (notFound) {
+    <div class="page-state state-card" role="alert"><mat-icon>search_off</mat-icon><h1>Claim not found</h1><p>This claim may have been removed or the link is invalid.</p><a mat-flat-button color="primary" routerLink="/claims">Return to claims</a></div>
+  } @else if (loadError) {
+    <div class="page-state state-card" role="alert"><mat-icon>cloud_off</mat-icon><h1>Claim details unavailable</h1><p>We couldn’t load this claim from the API.</p><button mat-stroked-button color="primary" (click)="loadClaim()">Retry</button></div>
+  } @else if (claim) {
+    <div class="page-header">
+      <div><div class="eyebrow">CLAIM RECORD</div><div class="title-line"><h1>{{ claim.claimReference }}</h1><span class="status-pill" [class.open]="claim.status === 'Open'" [class.review]="claim.status === 'InReview'" [class.closed]="claim.status === 'Closed'"><i></i>{{ statusLabel(claim.status) }}</span></div><p>{{ claim.type }} claim · Reported {{ claim.reportedAt | date:'MMMM d, y' }}</p></div>
+      <div class="claim-actions"><mat-form-field appearance="outline" class="status-field"><mat-label>Change status</mat-label><mat-select [(value)]="targetStatus" [disabled]="updatingStatus"><mat-option [value]="'Open'">Open</mat-option><mat-option [value]="'InReview'">In review</mat-option><mat-option [value]="'Closed'">Closed</mat-option></mat-select></mat-form-field><button mat-flat-button color="primary" [disabled]="updatingStatus || targetStatus === claim.status" (click)="requestStatusUpdate()">@if (updatingStatus) { <mat-spinner diameter="17"></mat-spinner> } @else { Update status }</button></div>
+    </div>
+    @if (confirmClosing) { <div class="confirm-banner" role="alert"><mat-icon>warning_amber</mat-icon><span>Close {{ claim.claimReference }}? Closed claims are terminal in this demo lifecycle.</span><button mat-button (click)="cancelClose()">Cancel</button><button mat-flat-button color="warn" (click)="confirmClose()">Confirm close</button></div> }
+    @if (statusFeedback) { <div class="feedback" [class.feedback-error]="statusFeedback.kind === 'error'" role="status"><mat-icon>{{ statusFeedback.kind === 'success' ? 'check_circle' : 'error' }}</mat-icon>{{ statusFeedback.message }}</div> }
+
+    <div class="detail-grid">
+      <div class="primary-column">
+        <mat-card class="section-card"><div class="card-heading"><span class="card-icon"><mat-icon>description</mat-icon></span><div><h2>Claim overview</h2><p>Core claim and coverage information</p></div></div><div class="overview-grid"><div><small>Claim reference</small><strong>{{ claim.claimReference }}</strong></div><div><small>Claim type</small><strong>{{ claim.type }}</strong></div><div><small>Reported date</small><strong>{{ claim.reportedAt | date:'MMM d, y' }}</strong></div><div><small>Assigned adjuster</small><strong>{{ claim.assignedAdjuster }}</strong></div><div><small>Policy reference</small><strong>{{ claim.policy?.policyReference ?? 'Not provided' }}</strong></div><div><small>Outstanding liability</small><strong class="liability">{{ claim.outstandingLiabilityAmount | currency:claim.currencyCode:'code':'1.0-2' }}</strong></div></div><div class="summary"><small>Claim summary</small><p>{{ claim.summary }}</p></div></mat-card>
+
+        <mat-card class="section-card"><div class="card-heading"><span class="card-icon claimant-icon"><mat-icon>person_outline</mat-icon></span><div><h2>Claimant</h2><p>Contact information on file</p></div></div><div class="claimant-block"><div class="avatar">{{ claim.claimant.fullName.slice(0, 1) }}</div><div class="claimant-info"><strong>{{ claim.claimant.fullName }}</strong><span>{{ claim.claimant.email ?? 'No email on file' }}</span><span>{{ claim.claimant.phone ?? 'No phone on file' }}</span></div></div></mat-card>
+
+        <mat-card class="section-card"><div class="card-heading section-heading-row"><span class="card-icon notes-icon"><mat-icon>sticky_note_2</mat-icon></span><div><h2>Claim notes</h2><p>{{ claim.notes.length }} notes on this claim</p></div></div>
+          @if (claim.notes.length) { <div class="notes-list">@for (item of claim.notes; track item.id) { <article class="note-entry"><div class="note-meta"><strong>{{ item.authorDisplayName }}</strong><time>{{ item.createdAt | date:'MMM d, y · h:mm a' }}</time></div><p>{{ item.body }}</p></article> }</div> } @else { <div class="section-empty">No notes have been added yet.</div> }
+          <form class="note-form" (ngSubmit)="submitNote()"><mat-form-field appearance="outline"><mat-label>Add a claim note</mat-label><textarea matInput [formControl]="note" rows="3" placeholder="Record an observation or next step…"></textarea>@if (note.touched && !note.value.trim()) { <mat-error>Enter a note before submitting.</mat-error> }</mat-form-field><div class="note-submit"><button mat-flat-button color="primary" type="submit" [disabled]="addingNote || !note.value.trim()">@if (addingNote) { <mat-spinner diameter="17"></mat-spinner> } @else { <ng-container><mat-icon>add</mat-icon> Add note</ng-container> }</button></div></form>
+          @if (noteFeedback) { <div class="feedback" [class.feedback-error]="noteFeedback.kind === 'error'" role="status">{{ noteFeedback.message }}</div> }
+        </mat-card>
+      </div>
+
+      <div class="secondary-column">
+        <mat-card class="section-card exposure-card"><div class="card-heading"><span class="card-icon exposure-icon"><mat-icon>payments</mat-icon></span><div><h2>Liability exposure</h2><p>Outstanding amount for this claim</p></div></div><strong class="exposure-amount">{{ claim.outstandingLiabilityAmount | currency:claim.currencyCode:'code':'1.0-2' }}</strong><span class="exposure-caption">{{ claim.currencyCode }} · No currency conversion</span></mat-card>
+
+        <mat-card class="section-card"><div class="card-heading"><span class="card-icon documents-icon"><mat-icon>folder_open</mat-icon></span><div><h2>Documents</h2><p>{{ claim.documents.length }} files attached</p></div></div>
+          @if (claim.documents.length) { <div class="documents-list">@for (file of claim.documents; track file.id) { <div class="document-row"><span class="file-icon"><mat-icon>draft</mat-icon></span><div class="file-details"><strong>{{ file.originalFilename }}</strong><small>{{ file.contentType }} · {{ (file.sizeBytes / 1024) | number:'1.0-0' }} KB</small></div><button mat-icon-button [disabled]="downloadingDocumentId !== null" [attr.aria-label]="'Download ' + file.originalFilename" (click)="downloadDocument(file.id, file.originalFilename)">@if (downloadingDocumentId === file.id) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>download</mat-icon> }</button></div> }</div> } @else { <div class="section-empty">No documents have been uploaded yet.</div> }
+          <div class="upload-zone"><input #filePicker type="file" hidden (change)="uploadSelectedFile(filePicker)"><button mat-stroked-button color="primary" [disabled]="uploading" (click)="filePicker.click()"><mat-icon>upload_file</mat-icon>Choose a file</button><small>Maximum file size: 10 MiB</small>@if (uploading) { <div class="upload-progress"><mat-progress-bar mode="determinate" [value]="uploadProgress ?? 0"></mat-progress-bar><span>{{ uploadProgress === null ? 'Uploading…' : 'Uploading ' + uploadProgress + '%' }}</span></div> }</div>
+          @if (uploadFeedback) { <div class="feedback" [class.feedback-error]="uploadFeedback.kind === 'error'" role="status">{{ uploadFeedback.message }}</div> }
+        </mat-card>
+
+        <mat-card class="section-card"><div class="card-heading"><span class="card-icon activity-icon"><mat-icon>history</mat-icon></span><div><h2>Activity</h2><p>Claim events in chronological order</p></div><button class="refresh-activity" mat-icon-button aria-label="Refresh activity" [disabled]="activityLoading" (click)="loadActivity()"><mat-icon>refresh</mat-icon></button></div>
+          @if (activityLoading) { <div class="activity-state" role="status"><mat-spinner diameter="22"></mat-spinner>Loading activity…</div> } @else if (activityError) { <div class="activity-state activity-error" role="alert"><span>Activity could not be loaded.</span><button mat-button color="primary" (click)="loadActivity()">Retry</button></div> } @else if (!activity.length) { <div class="section-empty">No activity has been recorded yet.</div> } @else { <ol class="timeline">@for (event of activity; track event.id) { <li><span class="timeline-marker" [class.status-marker]="event.type === 'StatusChanged'" [class.note-marker]="event.type === 'NoteAdded'" [class.document-marker]="event.type === 'DocumentAdded'"><mat-icon>{{ event.type === 'StatusChanged' ? 'sync_alt' : event.type === 'NoteAdded' ? 'sticky_note_2' : 'attach_file' }}</mat-icon></span><div class="timeline-content"><strong>{{ activityLabel(event.type) }}</strong><p>{{ event.summary }}</p><small>{{ event.actorDisplayName }} · {{ event.occurredAt | date:'MMM d, y · h:mm a' }}</small></div></li> }</ol> }
+        </mat-card>
+      </div>
+    </div>
+  }
+</section>

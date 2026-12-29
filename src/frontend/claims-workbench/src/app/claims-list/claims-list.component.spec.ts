@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { ClaimsListComponent } from './claims-list.component';
 
 describe('ClaimsListComponent', () => {
@@ -9,7 +10,7 @@ describe('ClaimsListComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [ClaimsListComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [ClaimsListComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([])] }).compileComponents();
     fixture = TestBed.createComponent(ClaimsListComponent);
     http = TestBed.inject(HttpTestingController);
   });
@@ -25,6 +26,7 @@ describe('ClaimsListComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('CLM-1001');
     expect(fixture.nativeElement.textContent).toContain('Avery Morgan');
+    expect(fixture.nativeElement.querySelector('a.reference')?.getAttribute('href')).toBe('/claims/claim-1');
 
     fixture.componentInstance.load();
     http.expectOne(request => request.url.endsWith('/claims')).flush({ items: [], page: 1, pageSize: 10, totalCount: 0 });
