@@ -159,3 +159,122 @@ API integration tests use isolated in-memory SQLite and temporary document stora
 ## Local data and Git
 
 `App_Data/`, build outputs, dependency folders, and local secrets are excluded by `.gitignore`. Seeded data is recreated by the migration. Do not commit a local database or uploaded files.
+
+
+## Architecture and Project Structure
+
+The application follows **Clean Architecture principles** and is structured as a modular monolith. The backend separates HTTP handling, application use cases, domain rules, and infrastructure concerns into independent projects.
+
+### High-Level Architecture
+
+```text
+Angular 18 + Angular Material
+          |
+          | HTTP / JSON
+          v
+ASP.NET Core Web API (.NET 8)
+          |
+          v
+Application Layer
+(Services, Interfaces, DTOs)
+          |
+          v
+Domain Layer
+(Entities, Value Objects, Business Rules)
+
+Infrastructure Layer
+(EF Core, SQLite, Repositories, File Storage)
+          |
+          v
+SQLite Database + Local Document Storage
+```
+
+### Backend Project Responsibilities
+
+| Project | Responsibility | Main Components |
+|---|---|---|
+| ProtectYou.Claims.Api | Presentation layer; handles HTTP requests and responses | Controllers, middleware, dependency injection, Swagger, CORS |
+| ProtectYou.Claims.Application | Application use cases and orchestration | Services, interfaces, DTOs, request/response contracts |
+| ProtectYou.Claims.Domain | Core business model and business rules | Entities, value objects, claim lifecycle and validation rules |
+| ProtectYou.Claims.Infrastructure | Data access and infrastructure implementations | DbContext, EF Core configurations, repositories, migrations, local file storage |
+
+### Understanding Each Layer
+
+**1. API Layer – ProtectYou.Claims.Api**
+
+This is the entry point for frontend requests.
+
+- Receives HTTP requests through controllers.
+- Validates and processes incoming requests.
+- Uses dependency injection to resolve application services.
+- Returns appropriate HTTP status codes and JSON responses.
+- Handles cross-cutting concerns through middleware, including request logging and exception handling.
+
+**2. Application Layer – ProtectYou.Claims.Application**
+
+This layer coordinates the application's use cases.
+
+- Contains service interfaces and implementations.
+- Defines DTOs used for communication between the API and application.
+- Coordinates claim retrieval, status updates, note creation, and document operations.
+- Uses abstractions for persistence and file storage rather than depending directly on infrastructure implementations.
+
+**3. Domain Layer – ProtectYou.Claims.Domain**
+
+This is the core business layer.
+
+- Contains domain entities such as Claim, Claimant, Policy, ClaimNote, ClaimActivity, and ClaimDocument.
+- Encapsulates claim lifecycle and status transition rules.
+- Contains value objects and domain-level validation.
+- Remains independent of ASP.NET Core and EF Core.
+
+**4. Infrastructure Layer – ProtectYou.Claims.Infrastructure**
+
+This layer implements technical infrastructure.
+
+- Uses Entity Framework Core for database operations.
+- Contains the application DbContext and entity configurations.
+- Implements persistence and repository abstractions.
+- Contains database migrations and local document storage implementation.
+- Uses SQLite for local persistence.
+
+### Request Flow
+
+For example, when the Angular application requests the claims list:
+
+1. Angular calls the claims API using HttpClient.
+2. `ClaimsController` receives the HTTP request.
+3. The controller invokes the appropriate application service.
+4. The application service coordinates the use case and repository abstraction.
+5. Infrastructure uses EF Core to query SQLite.
+6. The application layer returns the result as a DTO.
+7. The API serializes the DTO into JSON and returns it to Angular.
+
+### Frontend Structure
+
+The Angular application is organized by responsibility and feature:
+
+- **Core:** API services and shared application infrastructure.
+- **Features/Dashboard:** Dashboard metrics and exposure summaries.
+- **Features/Claims:** Claims register, claim details, status updates, notes, and documents.
+- **Shared:** Reusable UI components and formatting utilities.
+
+Angular services communicate with the backend through typed HTTP contracts. The frontend does not access the database directly.
+
+### Test Projects
+
+| Test Project | Coverage |
+|---|---|
+| ProtectYou.Claims.Domain.Tests | Domain entities, lifecycle rules, and business invariants |
+| ProtectYou.Claims.Application.Tests | Application use cases and validation |
+| ProtectYou.Claims.Api.Tests | API integration tests and HTTP behaviour |
+
+### Architectural Benefits
+
+- **Separation of concerns:** Each project has a clearly defined responsibility.
+- **Maintainability:** Business rules are separated from HTTP and database implementation details.
+- **Testability:** Domain and application behaviour can be tested independently.
+- **Dependency management:** Infrastructure implements abstractions owned by the application layer.
+- **Extensibility:** The modular structure allows future capabilities, such as market-specific rules or external partner integrations, to be introduced without tightly coupling them to the existing claim workflows.
+
+The current implementation is a local demonstration. Authentication, production-grade object storage, malware scanning, and external repair-partner integrations are outside the implemented scope.
