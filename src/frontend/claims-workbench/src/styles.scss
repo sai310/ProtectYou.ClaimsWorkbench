@@ -1,4 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
-
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+html, body { min-height: 100%; }
+body { margin: 0; background: #f5f7f8; color: #254253; font-family: Roboto, "Helvetica Neue", sans-serif; }
+* { box-sizing: border-box; }
+.mat-mdc-form-field-subscript-wrapper { display: none; }
+.mat-mdc-form-field-infix { min-height: 42px !important; padding-top: 10px !important; padding-bottom: 8px !important; }
+.mat-mdc-text-field-wrapper { background: #fff; }

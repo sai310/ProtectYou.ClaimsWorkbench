@@ -1,0 +1,29 @@
+<section class="page-wrap">
+  <div class="page-heading">
+    <div><div class="eyebrow">OVERVIEW</div><h1>Claims dashboard</h1><p>A clear view of your team’s current claims workload.</p></div>
+    <div class="refresh-note"><mat-icon>update</mat-icon> Live operational data</div>
+  </div>
+
+  @if (loading) {
+    <div class="state-panel" role="status"><mat-spinner diameter="36"></mat-spinner><span>Loading dashboard…</span></div>
+  } @else if (error) {
+    <div class="state-panel error-panel" role="alert"><mat-icon>cloud_off</mat-icon><div><strong>Dashboard unavailable</strong><p>We couldn’t load the latest claims summary.</p><button mat-stroked-button color="primary" (click)="load()">Try again</button></div></div>
+  } @else if (data) {
+    <div class="section-title"><h2>Claims at a glance</h2><span>{{ totalClaims | number }} total claims</span></div>
+    <div class="status-grid">
+      <mat-card class="metric-card total-card"><div class="metric-top"><span>Total claims</span><mat-icon>assignment</mat-icon></div><strong>{{ totalClaims | number }}</strong><small>Across all lifecycle stages</small></mat-card>
+      <mat-card class="metric-card"><div class="metric-top"><span>Open</span><span class="status-dot open"></span></div><strong>{{ data.openCount | number }}</strong><small>Awaiting review</small></mat-card>
+      <mat-card class="metric-card"><div class="metric-top"><span>In review</span><span class="status-dot review"></span></div><strong>{{ data.inReviewCount | number }}</strong><small>Active assessment</small></mat-card>
+      <mat-card class="metric-card"><div class="metric-top"><span>Closed</span><span class="status-dot closed"></span></div><strong>{{ data.closedCount | number }}</strong><small>Completed claims</small></mat-card>
+    </div>
+
+    <div class="section-title exposure-heading"><div><h2>Outstanding liability</h2><p>Exposure is shown separately for each currency.</p></div><span class="quiet-label">NO CURRENCY CONVERSION</span></div>
+    @if (data.exposureByCurrency.length) {
+      <div class="exposure-grid">
+        @for (exposure of data.exposureByCurrency; track exposure.currencyCode) {
+          <mat-card class="exposure-card"><div class="currency-icon"><mat-icon>payments</mat-icon></div><div><small>{{ exposure.currencyCode }} exposure</small><strong>{{ exposure.amount | currency:exposure.currencyCode:'code':'1.0-2' }}</strong></div></mat-card>
+        }
+      </div>
+    } @else { <div class="inline-empty">No liability exposure has been recorded.</div> }
+  }
+</section>

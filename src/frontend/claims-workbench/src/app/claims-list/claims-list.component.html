@@ -1,0 +1,31 @@
+<section class="page-wrap">
+  <div class="page-heading"><div><div class="eyebrow">CLAIMS OPERATIONS</div><h1>Claims</h1><p>Search and review claims across your portfolio.</p></div><div class="claim-count"><mat-icon>folder_open</mat-icon><span><strong>{{ totalCount }}</strong> claims</span></div></div>
+  <section class="filter-panel" aria-label="Claim search and filters">
+    <mat-form-field appearance="outline" class="search-field"><mat-label>Search claims</mat-label><mat-icon matPrefix>search</mat-icon><input matInput [formControl]="search" placeholder="Reference or claimant">@if (search.value) { <button mat-icon-button matSuffix aria-label="Clear search" (click)="search.setValue('')"><mat-icon>close</mat-icon></button> }</mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Status</mat-label><mat-select [formControl]="status"><mat-option value="">All statuses</mat-option>@for (item of statuses; track item) { <mat-option [value]="item">{{ item === 'InReview' ? 'In review' : item }}</mat-option> }</mat-select></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Claim type</mat-label><mat-select [formControl]="type"><mat-option value="">All types</mat-option>@for (item of types; track item) { <mat-option [value]="item">{{ item }}</mat-option> }</mat-select></mat-form-field>
+    <button mat-button class="clear-button" (click)="clearFilters()"><mat-icon>restart_alt</mat-icon>Clear filters</button>
+  </section>
+
+  <section class="table-card" aria-label="Claims results">
+    <div class="table-heading"><div><h2>All claims</h2><p>Claim records and outstanding exposure</p></div>@if (!loading && !error) { <span class="result-total">{{ totalCount }} results</span> }</div>
+    @if (loading) {
+      <div class="table-state" role="status"><mat-spinner diameter="34"></mat-spinner><span>Loading claims…</span></div>
+    } @else if (error) {
+      <div class="table-state error-state" role="alert"><mat-icon>cloud_off</mat-icon><strong>Claims could not be loaded</strong><p>Check the API connection and try again.</p><button mat-stroked-button color="primary" (click)="load()">Retry</button></div>
+    } @else if (items.length === 0) {
+      <div class="table-state empty-state"><mat-icon>search_off</mat-icon><strong>{{ hasSearched ? 'No claims match your search' : 'No claims yet' }}</strong><p>Try a different search term or clear your filters.</p><button mat-button color="primary" (click)="clearFilters()">Clear filters</button></div>
+    } @else {
+      <div class="table-scroll"><table mat-table [dataSource]="items">
+        <ng-container matColumnDef="reference"><th mat-header-cell *matHeaderCellDef>CLAIM REFERENCE</th><td mat-cell *matCellDef="let claim"><strong class="reference">{{ claim.claimReference }}</strong></td></ng-container>
+        <ng-container matColumnDef="type"><th mat-header-cell *matHeaderCellDef>TYPE</th><td mat-cell *matCellDef="let claim"><span class="type-label"><mat-icon>{{ claim.type === 'Motor' ? 'directions_car' : 'home' }}</mat-icon>{{ claim.type }}</span></td></ng-container>
+        <ng-container matColumnDef="claimant"><th mat-header-cell *matHeaderCellDef>CLAIMANT</th><td mat-cell *matCellDef="let claim"><span class="claimant-name">{{ claim.claimantName }}</span></td></ng-container>
+        <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>STATUS</th><td mat-cell *matCellDef="let claim"><span class="status-pill" [class.open]="claim.status === 'Open'" [class.review]="claim.status === 'InReview'" [class.closed]="claim.status === 'Closed'"><i></i>{{ claim.status === 'InReview' ? 'In review' : claim.status }}</span></td></ng-container>
+        <ng-container matColumnDef="reportedAt"><th mat-header-cell *matHeaderCellDef>REPORTED</th><td mat-cell *matCellDef="let claim">{{ claim.reportedAt | date:'MMM d, y' }}</td></ng-container>
+        <ng-container matColumnDef="liability"><th mat-header-cell *matHeaderCellDef>OUTSTANDING LIABILITY</th><td mat-cell *matCellDef="let claim"><strong class="amount">{{ claim.outstandingLiabilityAmount | currency:claim.currencyCode:'code':'1.0-2' }}</strong></td></ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr><tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table></div>
+      <mat-paginator [length]="totalCount" [pageIndex]="page - 1" [pageSize]="pageSize" [pageSizeOptions]="[5, 10, 20, 50]" (page)="changePage($event)" aria-label="Claims pages"></mat-paginator>
+    }
+  </section>
+</section>
