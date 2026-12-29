@@ -1,12 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProtectYou.Claims.Api.Errors;
+using ProtectYou.Claims.Api.Middleware;
 
 namespace ProtectYou.Claims.Api.Tests;
 
@@ -194,6 +197,55 @@ public sealed class ClaimsApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Cors_AllowsOnlyAngularOriginAndHandlesPreflight()
+    {
+        using var allowedRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/dashboard");
+        allowedRequest.Headers.Add("Origin", CorsPolicies.AngularDevelopmentOrigin);
+        using var allowed = await _client.SendAsync(allowedRequest);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(CorsPolicies.AngularDevelopmentOrigin, allowed.Headers.GetValues("Access-Control-Allow-Origin").Single());
+
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/v1/claims");
+        preflight.Headers.Add("Origin", CorsPolicies.AngularDevelopmentOrigin);
+        preflight.Headers.Add("Access-Control-Request-Method", "PATCH");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type");
+        using var preflightResponse = await _client.SendAsync(preflight);
+        Assert.Equal(HttpStatusCode.NoContent, preflightResponse.StatusCode);
+        Assert.Equal(CorsPolicies.AngularDevelopmentOrigin,
+            preflightResponse.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Contains("PATCH", preflightResponse.Headers.GetValues("Access-Control-Allow-Methods").Single());
+
+        using var rejectedRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/dashboard");
+        rejectedRequest.Headers.Add("Origin", "http://localhost:4300");
+        using var rejected = await _client.SendAsync(rejectedRequest);
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.False(rejected.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task RequestLogging_RecordsMethodPathStatusAndElapsedTimeWithoutReadingBody()
+    {
+        var logger = new CapturingLogger<HttpRequestLoggingMiddleware>();
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = "/api/v1/claims/example/notes";
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("sensitive request body"));
+        var middleware = new HttpRequestLoggingMiddleware(request =>
+        {
+            request.Response.StatusCode = StatusCodes.Status201Created;
+            return Task.CompletedTask;
+        }, logger);
+
+        await middleware.InvokeAsync(context);
+
+        var message = Assert.Single(logger.Messages);
+        Assert.Contains("POST /api/v1/claims/example/notes responded 201 in", message);
+        Assert.Contains("ms", message);
+        Assert.DoesNotContain("sensitive request body", message);
+        Assert.Equal(0, context.Request.Body.Position);
+    }
+
+    [Fact]
     public async Task UnexpectedException_ReturnsGeneric500ProblemDetailsWithoutExceptionText()
     {
         using var responseBody = new MemoryStream();
@@ -225,5 +277,18 @@ public sealed class ClaimsApiTests : IAsyncLifetime
         Assert.True(problem.RootElement.TryGetProperty("title", out _));
         Assert.True(problem.RootElement.TryGetProperty("type", out _));
         Assert.False(problem.RootElement.TryGetProperty("stackTrace", out _));
+    }
+
+    private sealed class CapturingLogger<T> : ILogger<T>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull =>
+            NullLogger<T>.Instance.BeginScope(state);
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, exception));
     }
 }

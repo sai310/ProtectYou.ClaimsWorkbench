@@ -1,10 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ProtectYou.Claims.Api.Errors;
+using ProtectYou.Claims.Api.Middleware;
 using ProtectYou.Claims.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddCors(options => options.AddPolicy(CorsPolicies.AngularDevelopment, policy =>
+    policy.WithOrigins(CorsPolicies.AngularDevelopmentOrigin)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ClaimsExceptionHandler>();
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -34,6 +39,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     await initializer.InitializeAsync();
 }
 
+app.UseMiddleware<HttpRequestLoggingMiddleware>();
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
@@ -41,6 +47,8 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "ProtectYou Claims API v1"));
 }
 
+app.UseRouting();
+app.UseCors(CorsPolicies.AngularDevelopment);
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();

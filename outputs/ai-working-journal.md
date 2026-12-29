@@ -109,3 +109,15 @@
 **Human/AI decisions:** Existing Domain/Application/Infrastructure responsibilities and the approved HTTP paths/request shapes were retained. No auth, cloud storage, malware scanning, Angular features, or unrelated refactoring was added. The search translation and payload exception adjustments were made to satisfy observable HTTP behavior in tests; no new business lifecycle rules were introduced. No disagreement or override occurred.
 
 **Milestone state:** Milestone 4 implementation and verification are complete and ready for human review. Commit only Milestone 4 changes and the journal. Stop here; do not begin Milestone 5 until the human approves.
+
+## 2026-12-29 — Milestone 4 corrective follow-up: request logging and CORS
+
+**Human direction:** The human's M4 review identified two missing approved instructions and explicitly authorized only a small correction: lightweight structured HTTP request logging and a named CORS policy for the Angular development origin `http://localhost:4200`. Preserve the existing M4 commit and API behavior; add focused tests, run full tests/build, update this journal, create one corrective commit, and stop before Milestone 5.
+
+**Implementation:** Added `HttpRequestLoggingMiddleware` using built-in `ILogger`. It logs method, path, final status code, and elapsed milliseconds in structured fields. It never reads or logs request bodies or uploaded document bytes. Registered it outside exception handling so it records handled error responses too. Registered named policy `AngularDevelopment`, allowing only `http://localhost:4200` with the headers/methods needed for the API. The pipeline is request logging → exception handler → conditional Swagger → routing → CORS → HTTPS redirection → authorization → controllers. CORS is before HTTPS redirection so preflight requests receive CORS handling. No wildcard origin or credentials permission was added.
+
+**Tests and outcomes:** Added a focused middleware test checking method/path/status/duration fields and that a sensitive request body remains unread and absent from logs. Added CORS integration checks for the allowed origin, successful PATCH preflight, and absence of an allow-origin header for `http://localhost:4300`. Full solution tests passed: 38 total (19 Domain, 6 Application/Infrastructure, 13 API), 0 failed. Full solution build succeeded with 0 errors and the same four `NU1900` warnings because NuGet vulnerability metadata is unavailable in this environment.
+
+**Decisions/overrides:** Used a small custom middleware backed by the built-in logging abstraction because the requirement includes elapsed time and strict body exclusion. Kept the existing M4 commit unchanged and staged the change as a separate corrective commit. No other API behavior or Angular code was changed.
+
+**Milestone state:** M4 corrective follow-up is implemented and verified, pending the human's review. Do not start Milestone 5.

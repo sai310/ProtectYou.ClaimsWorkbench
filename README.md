@@ -89,6 +89,8 @@ Example note request:
 
 Invalid input returns 400, missing claims/documents return 404, stale updates and invalid lifecycle transitions return 409, and files over 10 MiB return 413. Unexpected errors return a generic 500 Problem Details response; internal exception text is logged server-side only. Because this demo has no authentication, activity is attributed to the claim's assigned adjuster.
 
+HTTP requests are logged with method, path, response status, and elapsed milliseconds. Request bodies and uploaded document contents are not read or logged by this middleware. The named `AngularDevelopment` CORS policy allows only `http://localhost:4200`; preflight requests are handled before HTTPS redirection.
+
 ## Run Angular scaffold
 
 In a second terminal:
