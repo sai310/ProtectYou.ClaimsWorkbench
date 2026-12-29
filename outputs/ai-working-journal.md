@@ -61,3 +61,15 @@
 **Human/AI disagreement or override:** The human's requested scope was followed. No business features were added. The build/cache workarounds and package pinning were implementation adjustments to the environment, not business decisions. No disagreement or override occurred.
 
 **Milestone state:** Milestone 1 only. The scaffold and docs are committed; do not begin Milestone 2 until the human reviews and approves this result.
+
+## 2026-12-29 — Milestone 2: claim domain and rules
+
+**Human authorization:** The human reviewed and approved Milestone 1, then authorized Milestone 2 only: implement domain entities/value objects, the lifecycle and exposure rules already documented in `architecture.md`, and domain tests; run relevant tests and the full .NET build; commit and stop for review. Browser preview investigation and Milestone 3 were explicitly out of scope.
+
+**AI suggestions and implementation:** Implemented `Claim` as the aggregate root owning status and optimistic-concurrency version, `LiabilityExposure` and `CurrencyCode` as value objects, and small claimant, policy, note, activity, and document metadata entities. A claim starts `Open`; only `Open → InReview`, `InReview → Open`, and `InReview → Closed` are accepted. `Closed` is terminal; same-status requests and undefined enum values are rejected. A successful transition increments the version. Exposure accepts zero or positive decimal amounts and a recognized three-letter ISO currency code, canonicalized to uppercase; currency remains attached to the amount so later aggregation can group by code and avoid cross-currency addition. No exchange conversion was introduced. Document metadata uses a generated storage key and retains the architecture's 10 MiB technical bound; actual file storage belongs to a later milestone.
+
+**Human/AI decisions and scope:** The human approved use of the architecture's demo lifecycle and requested liability validation/currency handling. The implementation did not add permissions, transition gates, claim status side effects, aggregation policy, or seed data. No fictional seed is needed in the domain milestone. Currency recognition uses the .NET platform's `RegionInfo` ISO currency data; this is a local validation source, not an external authoritative or updateable currency catalog. No disagreement or override occurred.
+
+**Verification outcomes:** `dotnet test tests/ProtectYou.Claims.Domain.Tests/ProtectYou.Claims.Domain.Tests.csproj --no-restore -m:1 --verbosity minimal` passed: 19 passed, 0 failed, 0 skipped. `dotnet build ProtectYou.Claims.sln --no-restore -m:1 --verbosity minimal` succeeded with 0 warnings and 0 errors. The serial build was used consistently with the successful Milestone 1 workaround. No browser or network probes were run.
+
+**Milestone state:** Milestone 2 implementation and verification are complete and ready for human review. The milestone commit records the domain files and this journal update. Do not begin Milestone 3 until the human approves.
