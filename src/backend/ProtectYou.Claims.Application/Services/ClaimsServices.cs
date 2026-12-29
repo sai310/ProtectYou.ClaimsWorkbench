@@ -69,7 +69,7 @@ public sealed class ClaimStatusService(IClaimRepository claims, IClaimsQueryServ
         }
         catch (ClaimStatusTransitionException exception)
         {
-            throw new ApplicationValidationException(exception.Message);
+            throw new ApplicationConflictException(exception.Message);
         }
         catch (ArgumentOutOfRangeException exception)
         {
@@ -136,7 +136,7 @@ public sealed class ClaimDocumentsService(
         if (string.IsNullOrWhiteSpace(request.ContentType)) throw new ApplicationValidationException("A content type is required.");
         if (string.IsNullOrWhiteSpace(actorDisplayName)) throw new ApplicationValidationException("An actor display name is required.");
         if (request.SizeBytes < 0 || request.SizeBytes > ClaimDocument.MaximumSizeBytes)
-            throw new ApplicationValidationException($"A document must not exceed {ClaimDocument.MaximumSizeBytes} bytes.");
+            throw new ApplicationPayloadTooLargeException($"A document must not exceed {ClaimDocument.MaximumSizeBytes} bytes.");
         if (await claims.FindTrackedAsync(claimId, cancellationToken) is null) throw new ApplicationNotFoundException("Claim", claimId);
 
         var id = Guid.NewGuid();

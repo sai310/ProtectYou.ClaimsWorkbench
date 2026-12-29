@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ProtectYou.Claims.Domain\ProtectYou.Claims.Domain.csproj" />
     <ProjectReference Include="..\ProtectYou.Claims.Application\ProtectYou.Claims.Application.csproj" />
     <ProjectReference Include="..\ProtectYou.Claims.Infrastructure\ProtectYou.Claims.Infrastructure.csproj" />
   </ItemGroup>

@@ -41,9 +41,12 @@ public sealed class ClaimsRepository(ClaimsDbContext db) : IClaimRepository, ICl
         if (query.Type is not null) claims = claims.Where(x => x.claim.Type == query.Type);
         if (!string.IsNullOrWhiteSpace(query.Query))
         {
-            var term = query.Query.Trim();
-            claims = claims.Where(x => x.claim.ClaimReference.Contains(term)
-                || x.claim.Summary.Contains(term) || x.claimant.FullName.Contains(term));
+            var term = query.Query.Trim().Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+            var pattern = $"%{term}%";
+            claims = claims.Where(x => EF.Functions.Like(x.claim.ClaimReference, pattern, "\\")
+                || EF.Functions.Like(x.claim.Summary, pattern, "\\")
+                || EF.Functions.Like(x.claimant.FullName, pattern, "\\"));
         }
 
         var total = await claims.CountAsync(cancellationToken);

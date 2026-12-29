@@ -37,6 +37,11 @@ public sealed class ApplicationValidationException : Exception
     public ApplicationValidationException(string message) : base(message) { }
 }
 
+public sealed class ApplicationPayloadTooLargeException : Exception
+{
+    public ApplicationPayloadTooLargeException(string message) : base(message) { }
+}
+
 public sealed class ApplicationNotFoundException : Exception
 {
     public ApplicationNotFoundException(string resource, Guid id) : base($"{resource} '{id}' was not found.") { }

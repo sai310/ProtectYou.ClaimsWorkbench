@@ -13,7 +13,7 @@ public sealed class LocalClaimDocumentStorage(string rootPath) : IClaimDocumentS
         if (storageKey == Guid.Empty) throw new ApplicationValidationException("A storage key is required.");
         ArgumentNullException.ThrowIfNull(content);
         if (expectedSizeBytes < 0 || expectedSizeBytes > ClaimDocument.MaximumSizeBytes)
-            throw new ApplicationValidationException($"A document must not exceed {ClaimDocument.MaximumSizeBytes} bytes.");
+            throw new ApplicationPayloadTooLargeException($"A document must not exceed {ClaimDocument.MaximumSizeBytes} bytes.");
 
         Directory.CreateDirectory(_rootPath);
         var path = GetPath(storageKey);
@@ -27,8 +27,10 @@ public sealed class LocalClaimDocumentStorage(string rootPath) : IClaimDocumentS
                 var read = await content.ReadAsync(buffer, cancellationToken);
                 if (read == 0) break;
                 copied += read;
-                if (copied > ClaimDocument.MaximumSizeBytes || copied > expectedSizeBytes)
-                    throw new ApplicationValidationException("The document content exceeds the declared size or 10 MiB limit.");
+                if (copied > ClaimDocument.MaximumSizeBytes)
+                    throw new ApplicationPayloadTooLargeException("The document content exceeds the 10 MiB limit.");
+                if (copied > expectedSizeBytes)
+                    throw new ApplicationValidationException("The document content exceeds its declared size.");
                 await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
             }
             if (copied != expectedSizeBytes)
