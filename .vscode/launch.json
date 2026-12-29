@@ -1,0 +1,19 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Claims API",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/backend/ProtectYou.Claims.Api/ProtectYou.Claims.Api.csproj",
+            "launchProfileName": "http"
+        },
+        {
+            "name": "Debug Domain Tests",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/tests/ProtectYou.Claims.Domain.Tests/ProtectYou.Claims.Domain.Tests.csproj"
+        }
+    ]
+}
