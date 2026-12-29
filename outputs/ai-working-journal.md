@@ -1,0 +1,63 @@
+# AI Working Journal — ProtectYou Claims Workbench
+
+**Status:** Initial entry. This journal records events that have happened; later entries must be added as the work proceeds.
+
+## 2026-12-29 — Environment inspection and architecture proposal
+
+**Human direction:** Build a take-home Claims Workbench for Chubb using ASP.NET Core Web API on .NET 8, Clean Architecture / Modular Monolith, Angular, Angular Material, SQLite with EF Core, xUnit, Swagger, and Git. Start with environment inspection and an architecture proposal only. Do not implement the application until the human approves. Do not invent business requirements.
+
+**Brief read:** Read `CECI THA - FullStack Developer (Claims).docx`. It says the problem is deliberately underspecified, the candidate owns scope/API/data/UI decisions, the AI Working Journal is mandatory, the target is 2–3 hours with a 5-hour hard cap, and the deliverables include a locally runnable app, meaningful Git history, journal, README, and walkthrough. The document's guiding questions are prompts, not requirements. The brief allows .NET or Java and leaves frontend/database choices open; the human's requested stack narrows those choices.
+
+**Environment observations:** .NET SDK 6.0.423 and 8.0.302; Node v20.15.0; npm 10.7.0; Angular CLI 18.0.7; Git 2.45.2.windows.1. The CLI is installed, but there is no existing Angular project or app dependency set in this workspace. The workspace is not currently a Git repository. No project-level EF Core, xUnit, or Angular Material dependencies are present because no application projects exist yet. A Python command was unavailable through the Windows app execution alias; Python is not required for the selected application stack.
+
+**AI work in this entry:** Inspected the environment, extracted the assessment brief, and drafted the architecture proposal. Proposed a modular monolith, domain/application/infrastructure/API boundaries, an initial claims data model and API sketch, Angular workflow/state handling, and trade-offs. Identified unresolved business assumptions around status lifecycle/permissions, real document storage, and currency/exposure aggregation.
+
+**Human/AI disagreement or override:** None recorded in this interaction. No human review or approval has occurred yet. Do not represent the AI's proposal as an agreed decision.
+
+**Decision state:** Proposal only. Implementation is waiting for human approval. The unresolved items in `architecture.md` remain assumptions/questions, not requirements.
+
+**Reflection:** The brief explicitly rewards critical AI use, so a journal entry should capture actual challenges and corrections as they occur. Do not manufacture an AI error, disagreement, override, or outcome to make this initial record look stronger. When implementation begins, append dated entries describing the prompt/context, AI suggestion, human challenge or decision, outcome, and reason.
+
+## 2026-12-29 — Human review and revised implementation plan
+
+**Human direction:** The human reviewed the architecture and approved it in principle, then refined the plan: retain modular monolith/Clean Architecture; implement actual local document upload/download with SQLite metadata; define a minimal lifecycle explicitly as a demo assumption; calculate exposure from claim data grouped by currency; focus on the adjuster workflow; favor end-to-end delivery over abstractions; keep frontend/backend contracts aligned; make meaningful milestone commits; continue this journal. They requested a revised plan and explicitly said to wait for approval before creating application code.
+
+**Environment check:** Confirmed the installed .NET template list includes .NET 8 class library, Web API, xUnit, solution and global.json templates. Confirmed Angular CLI 18 supports `ng new` with noninteractive routing/strict/style options and `ng add @angular/material@18`. No project files or application code were created.
+
+**AI suggestions in the revised plan:** Keep document bytes in a generated-key local file store and metadata in SQLite; use temporary-write/move plus cleanup compensation if metadata persistence fails; group claim liability values by currency without conversion; use typed OpenAPI DTOs and Problem Details; keep state local in Angular; cover the use cases with domain/application/API tests. Suggested demo lifecycle `Open → InReview`, `InReview → Open/Closed`, with `Closed` terminal, plus a 10 MiB technical upload bound.
+
+**Human decisions/overrides:** Human explicitly directed actual local upload/download, grouped exposure, and a documented minimal lifecycle. The exact lifecycle values/transitions, upload size bound, and the assumption to sum all seeded claims without excluding closed claims are AI-proposed demo/technical choices, not independently specified business requirements. They are labeled as assumptions in the plan for review. No override or disagreement has occurred yet.
+
+**Decision state:** Architecture approved in principle. Revised implementation plan is awaiting human approval. No application code, project scaffolding, package installation, Git initialization, or feature implementation has begun. After approval, execute in milestones, commit each logical milestone, and append only actual interactions and outcomes.
+
+## 2026-12-29 — Milestone 1: project scaffolding
+
+**Human authorization:** The human approved the revised plan and authorized Milestone 1 only: initialize Git, preserve the architecture/journal, scaffold the exact stack, restore dependencies, verify solution build and Angular install/run, update this journal, and commit. They instructed that no business features be implemented and that work stop after this milestone for review.
+
+**Work performed:**
+- Initialized Git on branch `main` and preserved both existing documents in `outputs/`.
+- Pinned the SDK with `global.json` to .NET SDK 8.0.302.
+- Created `ProtectYou.Claims.sln`; class libraries for Domain, Application, and Infrastructure; an ASP.NET Core Web API; three xUnit test projects; and the planned project references.
+- Added EF Core SQLite and Design packages 8.0.34, ASP.NET Core MVC Testing 8.0.34, and local `dotnet-ef` 8.0.34.
+- Created an Angular 18 standalone workspace with routing, strict checks, SCSS, and Angular Material.
+- Removed the generated WeatherForecast sample API files so the API remains a clean scaffold. No claim entities, routes, or business behavior were added.
+- Added the root README with local restore/build/run instructions and a scaffold-only status.
+
+**Commands executed:** `git init -b main`; .NET `dotnet new globaljson`, `dotnet new sln`, `dotnet new gitignore`, `dotnet new classlib`, `dotnet new webapi --use-controllers`, `dotnet new xunit`, `dotnet sln add`, `dotnet add reference`, `dotnet add package`, `dotnet new tool-manifest`, and `dotnet tool install dotnet-ef`; Angular `ng new ... --routing --style=scss --strict --skip-git --defaults`, `npm install`, and `ng add @angular/material@18 ... --skip-confirmation`. Added a README and ignored task-local `work/` scratch files.
+
+**Actual decisions and adjustments:**
+- Git metadata and the .NET/NuGet user caches were blocked by the sandbox at first. The human had already authorized Git and dependency setup; a narrow permission request was needed for `.git` and CLI cache paths. NuGet continued to fail in its default cache, so dependencies were restored using a workspace-local package and HTTP cache. Restore of a project with project references failed during MSBuild graph traversal in this environment; project package graphs were restored individually with references temporarily removed, then the original references were reinstated. This was verified by a complete solution build with `--no-restore -m:1`.
+- The approved `8.0.*` package command could not complete its compatibility restore in this environment. Queried NuGet and pinned the current .NET 8 package patch found, 8.0.34, then added packages without immediate restore and performed the isolated restores described above.
+- Angular `ng add --defaults` stopped because this shell has no terminal for confirmation. Retried with Angular CLI's documented `--skip-confirmation` option; Material installation completed.
+- Global Angular CLI is 18.0.7. The generated package ranges resolved workspace packages to Angular Core/Material/CDK 18.2.14 and CLI/devkit 18.2.21. This remains Angular 18 and is locked by `package-lock.json`.
+- The first parallel solution build was canceled by the environment with MSB5021. Serial `-m:1` completed successfully; no source change was required.
+
+**Verification outcomes:**
+- All seven .NET projects restored package dependencies individually; `dotnet build ProtectYou.Claims.sln --no-restore -m:1 --verbosity minimal` succeeded with 0 warnings and 0 errors.
+- `npm install` completed and added 954 packages. npm reported 70 audit findings (6 low, 34 moderate, 26 high, 4 critical). No automatic audit fix or broad dependency upgrade was run during scaffolding; this needs review before treating the generated dependency tree as production-ready.
+- `npm run build` succeeded; initial production bundle was 317.16 kB raw / 76.47 kB estimated transfer.
+- `npm start -- --host 127.0.0.1 --port 4201` launched the Angular development server; an HTTP GET to `http://127.0.0.1:4201/` returned 200 and the server was stopped afterward.
+
+**Human/AI disagreement or override:** The human's requested scope was followed. No business features were added. The build/cache workarounds and package pinning were implementation adjustments to the environment, not business decisions. No disagreement or override occurred.
+
+**Milestone state:** Milestone 1 only. The scaffold and docs are committed; do not begin Milestone 2 until the human reviews and approves this result.
